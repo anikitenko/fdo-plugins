@@ -721,13 +721,13 @@ export function createProvider(
   async function billing(
     key: string,
     r: Resource,
-    window: Windows["current"],
+    range: Windows["current"],
   ): Promise<Bill> {
     const ip = r.kind === "public-ip";
     const path = ip
       ? `/billing/billing/virtual-machine/${r.id}/sub-resource`
       : `/billing/billing/history/${r.kind === "vm" ? "virtual-machine" : "volume"}/${r.id}`;
-    const body = await request(key, `${path}?${qs(window)}`);
+    const body = await request(key, `${path}?${qs(range)}`);
     const envelope = record(body)
       ? body[
           ip
@@ -775,9 +775,9 @@ export function createProvider(
   }
   async function organization(
     key: string,
-    window: Windows["current"],
+    range: Windows["current"],
   ): Promise<number> {
-    const body = await request(key, `/billing/billing/history?${qs(window)}`);
+    const body = await request(key, `/billing/billing/history?${qs(range)}`);
     if (!record(body) || !record(body.billing_history))
       throw new Error(
         "Hyperstack organization identity could not be verified.",

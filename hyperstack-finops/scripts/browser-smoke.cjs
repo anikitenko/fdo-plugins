@@ -24,6 +24,7 @@ const sdk = require(path.join(host, "node_modules/@anikitenko/fdo-sdk"));
   let denyBillingRead = false;
   const originalFetch = global.fetch;
   const apiRequests = [];
+  const currentBillingMonth = new Date().toISOString().slice(0, 7);
   try {
     const Plugin = require(path.join(root, "dist/index.cjs")).default;
     const plugin = new Plugin();
@@ -150,7 +151,8 @@ const sdk = require(path.join(host, "node_modules/@anikitenko/fdo-sdk"));
           },
         };
       } else if (u.pathname.endsWith("/history/volume")) {
-        if (u.searchParams.get("start_date").startsWith("2026-11"))
+        const startMonth = u.searchParams.get("start_date").slice(0, 7);
+        if (startMonth === "2026-11" || startMonth === currentBillingMonth)
           return {
             ok: false,
             status: 403,
@@ -200,18 +202,6 @@ const sdk = require(path.join(host, "node_modules/@anikitenko/fdo-sdk"));
       else throw new Error(`Unexpected test endpoint ${u.pathname}`);
       return { ok: true, status: 200, json: async () => body };
     };
-    const chartPath = path.join(temp, "charts.js");
-    await require(path.join(host, "node_modules/esbuild")).build({
-      stdin: {
-        contents: `import {installChartRenderer} from ${JSON.stringify(path.join(host, "src/components/plugin/utils/chartBridge.js"))};installChartRenderer();`,
-        resolveDir: host,
-      },
-      outfile: chartPath,
-      bundle: true,
-      format: "iife",
-      define: { "process.env.NODE_ENV": '"production"' },
-      logLevel: "silent",
-    });
     sdk.PluginRegistry.callInit();
     const { chromium } = require(path.join(host, "node_modules/playwright"));
     browser = await chromium.launch({
@@ -245,7 +235,6 @@ const sdk = require(path.join(host, "node_modules/@anikitenko/fdo-sdk"));
         plugin.render() +
         "</body></html>",
     );
-    await page.addScriptTag({ path: chartPath });
     await page.evaluate((source) => {
       window.createBackendReq = window.__bridge;
       window.eval(source);

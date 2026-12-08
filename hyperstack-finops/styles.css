@@ -864,7 +864,14 @@
   & .chart {
     min-width: 0;
     width: 100%;
-    min-height: 270px;
+  }
+  & .chart svg {
+    display: block;
+    width: 100%;
+  }
+  & .chart text {
+    fill: currentColor;
+    font-size: 11px;
   }
   & .chart-status {
     color: var(--muted);

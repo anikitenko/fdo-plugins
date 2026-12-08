@@ -15,15 +15,9 @@ export function onLoad() {
         tab = "billing",
         selected = "";
       let renderedPage = "overview";
-      let debounce: number | undefined;
-      let progressTimer: number | undefined,
-        runEpoch = 0,
-        chartEpoch = 0;
-      const chartControllers: { dispose(): void }[] = [];
-      const disposeCharts = () => {
-        chartEpoch++;
-        for (const chart of chartControllers.splice(0)) chart.dispose();
-      };
+      let debounce: ReturnType<typeof setTimeout> | undefined;
+      let progressTimer: ReturnType<typeof setTimeout> | undefined;
+      let runEpoch = 0;
       const unwrap = (v: unknown): any => {
         const e = v as any;
         return e && "success" in e ? e.data : e && "result" in e ? e.result : e;
@@ -39,32 +33,46 @@ export function onLoad() {
         if (!details || !output) return;
         output.textContent = `${details.method} ${details.path}\nHTTP status: ${details.httpStatus}\nProvider code: ${details.providerCode ?? "not supplied"}\nProvider message: ${details.providerMessage ?? "not supplied"}\nRequest ID: ${details.requestId ?? "not supplied"}\nObserved: ${details.observedAt}\nNext step: ${details.guidance}`;
       };
-      const drawCharts = async (specs: any[] | undefined) => {
-        if (!specs) return;
-        const epoch = chartEpoch;
-        let api: any;
-        try {
-          api = await (window as any).FDOCharts;
-        } catch {
-          api = null;
+      // Only inert report elements and attributes may enter the live UI.
+      const contentTags = new Set(
+        "article aside br button dd details div dl dt footer h2 h3 header input label li ol p pre section small span strong summary table tbody td th thead time tr ul".split(
+          " ",
+        ),
+      );
+      const contentAttributes = new Set(
+        "autocomplete checked class colspan datetime disabled for hidden id inputmode max min placeholder role scope step tabindex title type value".split(
+          " ",
+        ),
+      );
+      const chartAttributes = new Map([
+        ["svg", new Set(["role", "aria-label", "viewBox"])],
+        ["line", new Set(["x1", "x2", "y1", "y2", "stroke"])],
+        ["rect", new Set(["x", "y", "width", "height", "fill"])],
+        ["text", new Set(["x", "y", "fill"])],
+        ["title", new Set<string>()],
+      ]);
+      const parseContent = (html: string) => {
+        const parsed = new DOMParser().parseFromString(html, "text/html");
+        for (const el of parsed.body.querySelectorAll("*")) {
+          const attrs = chartAttributes.get(el.localName);
+          const isChart = el.namespaceURI === "http://www.w3.org/2000/svg";
+          const isContent =
+            el.namespaceURI === "http://www.w3.org/1999/xhtml" &&
+            contentTags.has(el.localName);
+          if (
+            (!isContent && !(isChart && attrs)) ||
+            Array.from(el.attributes).some(
+              ({ name, namespaceURI }) =>
+                namespaceURI !== null ||
+                (isChart
+                  ? !attrs?.has(name)
+                  : !contentAttributes.has(name) &&
+                    !/^(aria|data)-[a-z-]+$/.test(name)),
+            )
+          )
+            throw new Error("Unexpected report markup.");
         }
-        for (const spec of specs) {
-          const container = document.getElementById(spec.id);
-          if (!container || disposed || epoch !== chartEpoch) continue;
-          try {
-            if (!api?.create)
-              throw new Error("FDO chart renderer is unavailable");
-            container.replaceChildren();
-            const controller = await api.create(container, spec.config);
-            if (disposed || epoch !== chartEpoch || !container.isConnected)
-              controller.dispose();
-            else chartControllers.push(controller);
-          } catch {
-            if (!disposed && epoch === chartEpoch && container.isConnected)
-              container.textContent =
-                "Graph renderer unavailable in this host. The same reported values are available in View graph data below.";
-          }
-        }
+        return Array.from(parsed.body.childNodes);
       };
       const trackProgress = (operation: string, epoch: number) => {
         const panel = get("progress-panel"),
@@ -103,9 +111,9 @@ export function onLoad() {
               detail.textContent = `Backend request still pending · ${Math.floor((Date.now() - started) / 1000)}s elapsed. Progress details are temporarily unavailable.`;
           }
           if (!disposed && busy && epoch === runEpoch)
-            progressTimer = window.setTimeout(poll, 400);
+            progressTimer = setTimeout(poll, 400);
         };
-        progressTimer = window.setTimeout(poll, 200);
+        progressTimer = setTimeout(poll, 200);
       };
       const get = (id: string) => document.getElementById(`hf-${id}`);
       const value = (id: string) => {
@@ -218,7 +226,6 @@ export function onLoad() {
             period?: string;
             rangeStart?: string;
             rangeEnd?: string;
-            charts?: any[];
             diagnostics?: unknown;
             billingRetry?: {
               outcome: "restored" | "unavailable";
@@ -234,11 +241,9 @@ export function onLoad() {
             showDiagnostics(response?.diagnostics);
             throw new Error(response?.error || "Invalid backend response.");
           }
+          body!.replaceChildren(...parseContent(response.html));
           renderedPage = page;
-          disposeCharts();
-          body!.innerHTML = response.html;
           localDates();
-          void drawCharts(response.charts);
           const connection = get("connection-status");
           if (connection)
             connection.textContent = response.configured
@@ -331,7 +336,7 @@ export function onLoad() {
         } finally {
           if (!disposed) {
             busy = false;
-            if (progressTimer !== undefined) window.clearTimeout(progressTimer);
+            if (progressTimer !== undefined) clearTimeout(progressTimer);
             const progressPanel = get("progress-panel");
             if (progressPanel) progressPanel.hidden = true;
             body!.setAttribute("aria-busy", "false");
@@ -455,8 +460,8 @@ export function onLoad() {
       };
       const search = (event: Event) => {
         if ((event.target as HTMLElement)?.id !== "hf-search") return;
-        if (debounce !== undefined) window.clearTimeout(debounce);
-        debounce = window.setTimeout(() => {
+        if (debounce !== undefined) clearTimeout(debounce);
+        debounce = setTimeout(() => {
           selected = "";
           void run("state");
         }, 250);
@@ -468,9 +473,8 @@ export function onLoad() {
       return () => {
         disposed = true;
         runEpoch++;
-        disposeCharts();
-        if (progressTimer !== undefined) window.clearTimeout(progressTimer);
-        if (debounce !== undefined) window.clearTimeout(debounce);
+        if (progressTimer !== undefined) clearTimeout(progressTimer);
+        if (debounce !== undefined) clearTimeout(debounce);
         root.removeEventListener("click", click);
         root.removeEventListener("change", change);
         root.removeEventListener("input", search);

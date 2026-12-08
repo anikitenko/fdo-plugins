@@ -1,6 +1,5 @@
 import { ProviderError, diagnosticText } from "./diagnostics";
 import type { ProgressUpdate } from "./types";
-import { randomUUID } from "node:crypto";
 import type { FDO_SDK } from "@anikitenko/fdo-sdk";
 import type { Operation, Plan, Resource, Saved, ViewState } from "./types";
 import { number, record, text } from "./types";
@@ -414,7 +413,7 @@ export function createBackend(options: {
             ? await options.provider.inspect(await key(), r)
             : r;
         const p: Plan = {
-          id: randomUUID(),
+          id: crypto.randomUUID(),
           organizationId: snapshot!.organizationId,
           resourceKey: r.key,
           resourceId: r.id,
@@ -515,7 +514,7 @@ export function createBackend(options: {
             "Type the exact volume ID to confirm permanent deletion.",
           );
         const operation: Operation = {
-          id: randomUUID(),
+          id: crypto.randomUUID(),
           plan: structuredClone(p),
           at: new Date().toISOString(),
           status: "running",
