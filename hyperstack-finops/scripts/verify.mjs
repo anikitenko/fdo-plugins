@@ -14,7 +14,7 @@ const temporary = await mkdtemp(path.join(os.tmpdir(), 'hyperstack-verify-'));
 try {
   const toolPath = path.join(temporary, 'host.cjs');
   await build({
-    stdin: {contents: `export {EsbuildVirtualFsPlugin} from ${JSON.stringify(path.join(host, 'src/utils/esbuild/plugins/virtual-fs.js'))}; export {runPluginWorkspaceTests} from ${JSON.stringify(path.join(host, 'src/utils/plugins/runtime/pluginTestRunner.js'))};`, resolveDir: host},
+    stdin: {contents: `export {EsbuildVirtualFsPlugin} from ${JSON.stringify(path.join(host, 'src/utils/esbuild/plugins/virtual-fs.js'))}; export {runPluginWorkspaceTests} from ${JSON.stringify(path.join(host, 'src/utils/plugins/runtime/pluginTestRunner.js'))}; export {PLUGIN_UI_TYPES} from ${JSON.stringify(path.join(host, 'src/utils/sdk/pluginCssTypes.js'))};`, resolveDir: host},
     bundle: true, platform: 'node', format: 'cjs', outfile: toolPath, external: [require.resolve('esbuild')],
     plugins: [{name: 'host-paths', setup(bundle) {
       // Workspace verification uses source dependencies, not packaged dist/main.
@@ -48,6 +48,8 @@ try {
   console.log('Validated runtime sources with JSX-enabled TypeScript parsing.');
   if (process.argv[2] !== 'build') {
     const config = path.join(temporary, 'tsconfig.json');
+    const uiTypes = path.join(temporary, 'fdo-ui.d.ts');
+    await writeFile(uiTypes, tooling.PLUGIN_UI_TYPES);
     await writeFile(config, JSON.stringify({
       compilerOptions: {
         target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler',
@@ -56,7 +58,7 @@ try {
         typeRoots: [path.join(host, 'node_modules/@types')],
         paths: {'@anikitenko/fdo-sdk': [path.join(sdk, 'dist/@types/index.d.ts')]},
       },
-      include: [path.join(root, '**/*.ts'), path.join(root, '**/*.tsx')],
+      include: [uiTypes, path.join(root, '**/*.ts'), path.join(root, '**/*.tsx')],
       exclude: [path.join(root, 'dist'), path.join(root, 'node_modules')],
     }));
     const checked = spawnSync(process.execPath, [path.join(host, 'node_modules/typescript/bin/tsc'), '-p', config], {stdio: 'inherit'});

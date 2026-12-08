@@ -99,40 +99,6 @@ function builders(dom: DOM) {
     );
   return { e, p, button, card };
 }
-function renderChart({ config }: ChartSpec): string {
-  const values = config.data.flatMap((row) =>
-    config.series.flatMap(({ key }) => {
-      const amount = row[key];
-      return typeof amount === "number" && Number.isFinite(amount)
-        ? [amount]
-        : [];
-    }),
-  );
-  if (!values.length)
-    return '<p class="chart-status">No reported graph values.</p>';
-  const min = Math.min(0, ...values);
-  const max = Math.max(0, ...values);
-  const scale = (amount: number) =>
-    210 + (270 * (amount - min)) / (max - min || 1);
-  const zero = scale(0);
-  const rowHeight = 14 * config.series.length + 10;
-  const height = 28 + config.data.length * rowHeight;
-  const legend = config.series.map(({ label, color }, index) => {
-    const x = 10 + 246 * index;
-    return `<rect x="${x}" y="8" width="10" height="10" fill="${escape(color)}"></rect><text x="${x + 15}" y="17">${escape(label)}</text>`;
-  });
-  const rows = config.data.map((row, index) => {
-    const y = 28 + index * rowHeight;
-    const bars = config.series.map(({ key, label, color }, seriesIndex) => {
-      const amount = row[key];
-      if (typeof amount !== "number" || !Number.isFinite(amount)) return "";
-      const end = scale(amount);
-      return `<rect x="${Math.min(zero, end)}" y="${y + seriesIndex * 14}" width="${Math.max(1, Math.abs(end - zero))}" height="11" fill="${escape(color)}"><title>${escape(label)}: ${escape(money(amount))}</title></rect>`;
-    });
-    return `<text x="10" y="${y + 11}">${escape(row.resource)}</text>${bars.join("")}`;
-  });
-  return `<svg viewBox="0 0 490 ${height}" role="img" aria-label="${escape(config.label)}">${legend.join("")}<line x1="${zero}" x2="${zero}" y1="26" y2="${height}" stroke="#657d9b"></line>${rows.join("")}</svg>`;
-}
 export function renderContent(state: ViewState, view = readView({})): string {
   const dom = new DOM();
   const { e, p, button, card } = builders(dom);
@@ -476,7 +442,7 @@ export function renderContent(state: ViewState, view = readView({})): string {
         e(
           "div",
           { id: spec.id, class: "chart", "aria-label": spec.config.label },
-          renderChart(spec),
+          p("Loading graph…", "chart-status"),
         ),
         e(
           "details",

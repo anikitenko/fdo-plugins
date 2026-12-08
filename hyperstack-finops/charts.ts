@@ -6,9 +6,13 @@ export interface ChartSpec {
   title: string;
   note: string;
   config: {
+    type: "bar" | "area";
+    xKey: string;
     series: { key: string; label: string; color: string }[];
     data: Record<string, string | number | null>[];
     label: string;
+    height: number;
+    theme: "dark";
   };
 }
 export function chartSpecs(state: ViewState, view: View): ChartSpec[] {
@@ -34,9 +38,13 @@ export function chartSpecs(state: ViewState, view: View): ChartSpec[] {
     title,
     note,
     config: {
+      type: "bar",
+      xKey: "resource",
       series,
       data,
       label: `${title} · USD`,
+      height: 270,
+      theme: "dark",
     },
   });
   const series = [

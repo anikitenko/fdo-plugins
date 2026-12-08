@@ -1,3 +1,4 @@
+import type { ChartSpec } from "./charts";
 import { defineRenderOnLoadActions } from "@anikitenko/fdo-sdk";
 export function onLoad() {
   return defineRenderOnLoadActions({
@@ -44,35 +45,47 @@ export function onLoad() {
           " ",
         ),
       );
-      const chartAttributes = new Map([
-        ["svg", new Set(["role", "aria-label", "viewBox"])],
-        ["line", new Set(["x1", "x2", "y1", "y2", "stroke"])],
-        ["rect", new Set(["x", "y", "width", "height", "fill"])],
-        ["text", new Set(["x", "y", "fill"])],
-        ["title", new Set<string>()],
-      ]);
       const parseContent = (html: string) => {
         const parsed = new DOMParser().parseFromString(html, "text/html");
         for (const el of parsed.body.querySelectorAll("*")) {
-          const attrs = chartAttributes.get(el.localName);
-          const isChart = el.namespaceURI === "http://www.w3.org/2000/svg";
-          const isContent =
-            el.namespaceURI === "http://www.w3.org/1999/xhtml" &&
-            contentTags.has(el.localName);
           if (
-            (!isContent && !(isChart && attrs)) ||
+            el.namespaceURI !== "http://www.w3.org/1999/xhtml" ||
+            !contentTags.has(el.localName) ||
             Array.from(el.attributes).some(
               ({ name, namespaceURI }) =>
                 namespaceURI !== null ||
-                (isChart
-                  ? !attrs?.has(name)
-                  : !contentAttributes.has(name) &&
-                    !/^(aria|data)-[a-z-]+$/.test(name)),
+                (!contentAttributes.has(name) &&
+                  !/^(aria|data)-[a-z-]+$/.test(name)),
             )
           )
             throw new Error("Unexpected report markup.");
         }
         return Array.from(parsed.body.childNodes);
+      };
+      const chartControllers: { dispose(): void }[] = [];
+      const disposeCharts = () => {
+        for (const chart of chartControllers.splice(0)) chart.dispose();
+      };
+      const drawCharts = async (specs: ChartSpec[] | undefined) => {
+        await Promise.all(
+          (specs ?? []).map(async (spec) => {
+            const container = document.getElementById(spec.id);
+            if (!container || !body.contains(container)) return;
+            container.replaceChildren();
+            try {
+              const controller = await window.FDOCharts.create(
+                container,
+                spec.config,
+              );
+              if (disposed || !container.isConnected) controller.dispose();
+              else chartControllers.push(controller);
+            } catch {
+              if (!disposed && container.isConnected)
+                container.textContent =
+                  "Graph renderer unavailable. Reported values are available in View graph data below.";
+            }
+          }),
+        );
       };
       const trackProgress = (operation: string, epoch: number) => {
         const panel = get("progress-panel"),
@@ -218,6 +231,7 @@ export function onLoad() {
           ) as {
             ok: boolean;
             html?: string;
+            charts?: ChartSpec[];
             error?: string;
             configured?: boolean;
             demo?: boolean;
@@ -241,7 +255,10 @@ export function onLoad() {
             showDiagnostics(response?.diagnostics);
             throw new Error(response?.error || "Invalid backend response.");
           }
-          body!.replaceChildren(...parseContent(response.html));
+          const content = parseContent(response.html);
+          disposeCharts();
+          body!.replaceChildren(...content);
+          void drawCharts(response.charts);
           renderedPage = page;
           localDates();
           const connection = get("connection-status");
@@ -473,6 +490,7 @@ export function onLoad() {
       return () => {
         disposed = true;
         runEpoch++;
+        disposeCharts();
         if (progressTimer !== undefined) clearTimeout(progressTimer);
         if (debounce !== undefined) clearTimeout(debounce);
         root.removeEventListener("click", click);

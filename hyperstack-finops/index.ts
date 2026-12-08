@@ -1,3 +1,4 @@
+import { chartSpecs } from "./charts";
 import { ProviderError } from "./diagnostics";
 import type { WorkProgress, ProgressUpdate } from "./types";
 import {
@@ -123,6 +124,7 @@ export default class HyperstackFinOpsPlugin extends FDO_SDK {
             return {
               ok: true,
               html: renderContent(state, view),
+              charts: chartSpecs(state, view),
               configured: state.configured,
               demo: state.demo,
               billingRetry: state.billingRetry,

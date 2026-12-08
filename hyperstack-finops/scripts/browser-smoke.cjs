@@ -202,6 +202,18 @@ const sdk = require(path.join(host, "node_modules/@anikitenko/fdo-sdk"));
       else throw new Error(`Unexpected test endpoint ${u.pathname}`);
       return { ok: true, status: 200, json: async () => body };
     };
+    const chartPath = path.join(temp, "charts.js");
+    await require(path.join(host, "node_modules/esbuild")).build({
+      stdin: {
+        contents: `import {installChartRenderer} from ${JSON.stringify(path.join(host, "src/components/plugin/utils/chartBridge.js"))};installChartRenderer();`,
+        resolveDir: host,
+      },
+      outfile: chartPath,
+      bundle: true,
+      format: "iife",
+      define: { "process.env.NODE_ENV": '"production"' },
+      logLevel: "silent",
+    });
     sdk.PluginRegistry.callInit();
     const { chromium } = require(path.join(host, "node_modules/playwright"));
     browser = await chromium.launch({
@@ -235,6 +247,7 @@ const sdk = require(path.join(host, "node_modules/@anikitenko/fdo-sdk"));
         plugin.render() +
         "</body></html>",
     );
+    await page.addScriptTag({ path: chartPath });
     await page.evaluate((source) => {
       window.createBackendReq = window.__bridge;
       window.eval(source);

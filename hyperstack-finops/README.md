@@ -40,7 +40,7 @@ Permission failures include the HTTP method, resource endpoint, status, selected
 
 USD costs are shown as **USD 81.00** or **USD 450.83**, using a decimal point and no thousands separator, regardless of locale. Currency amounts are rounded to cents; hourly rates may show four decimals. Calculations retain full precision. Dates and times still use the user's locale and detected timezone.
 
-Inline bar charts cover scoped selected/previous resource spend, resource-type breakdown, month-end run rate versus budget, dollar changes, and selected-resource billing. Charts use reported costs with explicit missing gaps, scope/basis notes and rounding to cents. The View graph data table contains every graph value. No fabricated daily trend is generated from an aggregate bill.
+FDO's chart bridge renders scoped selected/previous resource spend, resource-type breakdown, month-end run rate versus budget, dollar changes, and selected-resource billing. Charts use reported costs with explicit missing gaps, scope/basis notes and rounding to cents. The View graph data table contains every graph value and remains available if the host chart renderer fails. No fabricated daily trend is generated from an aggregate bill.
 
 ## Management and FDO capability boundary
 
