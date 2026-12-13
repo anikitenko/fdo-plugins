@@ -31,3 +31,7 @@ spec:
       repository: https://github.com/anikitenko/fdo-plugins
       targetRevision: main
       path: /hyperstack-finops
+    - name: userscript-studio
+      repository: https://github.com/anikitenko/fdo-plugins
+      targetRevision: main
+      path: /userscript-studio
