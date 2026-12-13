@@ -35,3 +35,7 @@ spec:
       repository: https://github.com/anikitenko/fdo-plugins
       targetRevision: main
       path: /userscript-studio
+    - name: sstp-vpn
+      repository: https://github.com/anikitenko/fdo-plugins
+      targetRevision: main
+      path: /sstp-vpn

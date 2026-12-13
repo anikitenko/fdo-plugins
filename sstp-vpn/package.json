@@ -1,0 +1,22 @@
+{
+  "name": "sstp-vpn",
+  "version": "1.0.0",
+  "source": "index.ts",
+  "main": "dist/index.cjs",
+  "author": "AleXvWaN",
+  "description": "Connect to and monitor an SSTP VPN tunnel in FDO Desktop on macOS. Requires Homebrew sstpc at /opt/homebrew/sbin/sstpc configured in the FDO process scope sstpc.",
+  "os": ["darwin"],
+  "dependencies": {
+    "@anikitenko/fdo-sdk": "1.12.0"
+  },
+  "fdo": {
+    "displayName": "SSTP VPN",
+    "icon": "shield",
+    "compatibility": {
+      "fdo": ">=1.0.7 <2.0.0",
+      "sdk": ">=1.12.0 <2.0.0",
+      "api": "^1.1.0",
+      "features": []
+    }
+  }
+}
